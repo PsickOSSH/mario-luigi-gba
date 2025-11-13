@@ -1,0 +1,15 @@
+nicol@PC-de-FouMalade MSYS /C/devkitPro/examples/gba/ml/gfx
+$ grit mario_walk_U.png -gt -gB8 -Mw4 -Mh4 -ftc -pT0
+
+nicol@PC-de-FouMalade MSYS /C/devkitPro/examples/gba/ml/gfx
+$ grit background.png -gu8 -gB8 -p -m -ftc
+
+grit background.png buissons.png -gu8 -gB8 -p -m -ftc -O shared
+
+grit luigi_walk_*.png -gt -gB8 -Mw4 -Mh8 -ftc -pT0
+
+grit arrow_up.png -gt -gB8 -Mw2 -Mh4 -ftc -pT0
+
+grit A.png -gt -gB8 -Mw2 -Mh2 -ftc -pT0
+
+grit luigi_jump_*.png -gt -gB8 -Mw4 -Mh8 -ftc -pT0
