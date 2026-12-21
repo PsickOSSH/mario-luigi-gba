@@ -1,0 +1,16 @@
+# Fichiers compilés
+*.o
+*.d
+*.elf
+*.gba
+build/
+
+# Sauvegardes d’émulateur
+*.sav
+*.ss[0-9]
+
+# Système et éditeur
+Thumbs.db
+Desktop.ini
+.DS_Store
+.vscode/

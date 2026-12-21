@@ -61,6 +61,8 @@ void setup_background(void) {
     }
 }
 
+void sprite_flush(void);
+
 int main(void) {
     irqInit();
     irqEnable(IRQ_VBLANK);
@@ -92,6 +94,7 @@ int main(void) {
     hud_init();
     while(1) {
         VBlankIntrWait();
+        sprite_flush();
         sprite_update();
         hud_update();
     }
