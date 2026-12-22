@@ -1,59 +1,41 @@
-# ============================================================================
-# GBA Makefile
-# ============================================================================
+TARGET  := mario-luigi
+BUILD   := build
+ARCH    := -mcpu=arm7tdmi -mtune=arm7tdmi -mthumb -mthumb-interwork
 
-TARGETS := mario-luigi
-ARCH := -mcpu=arm7tdmi -mtune=arm7tdmi -mthumb -mthumb-interwork
+CC      := arm-none-eabi-gcc
+OBJCOPY := arm-none-eabi-objcopy
+export PATH := $(DEVKITARM)/bin:$(DEVKITPRO)/tools/bin:$(PATH)
 
-ASFLAGS := -g $(ARCH)
-CFLAGS  := -Wall -Wextra -O2 -mcpu=arm7tdmi -mtune=arm7tdmi -fomit-frame-pointer -ffast-math -I./include
-CXXFLAGS := $(CFLAGS) -fno-rtti -fno-exceptions
+DIRS    := $(shell find source gfx -type d)
+INCLUDE := -Iinclude -I$(DEVKITPRO)/libgba/include $(addprefix -I,$(DIRS))
+CFLAGS  := -g -Wall -Wextra -O2 -mcpu=arm7tdmi -mtune=arm7tdmi -fomit-frame-pointer -ffast-math
+LDFLAGS := -g $(ARCH) -specs=gba.specs -Wl,--gc-sections
+LIBS    := -L$(DEVKITPRO)/libgba/lib -lgba
 
-LDFLAGS := -g $(ARCH) -specs=gba.specs -Wl,--gc-sections -Wl,--warn-common
+CFILES  := $(notdir $(shell find source gfx -name '*.c'))
+OBJECTS := $(addprefix $(BUILD)/,$(CFILES:.c=.o))
+VPATH   := $(DIRS)
 
-LIBS := -lm -L$(DEVKITPRO)/libgba/lib -lgba
+.PHONY: all clean
+all: $(TARGET).gba
 
-export PATH := $(DEVKITARM)/bin:$(PATH)
+$(BUILD):
+	@mkdir -p $@
 
-# ============================================================================
-# Recherche récursive des fichiers
-# ============================================================================
-CFILES := $(notdir $(shell find source gfx -name '*.c'))
-SFILES := $(notdir $(shell find gfx -name '*.s'))
+$(BUILD)/%.o: %.c | $(BUILD)
+	@echo Compiling $<
+	@$(CC) -MMD -MP $(CFLAGS) $(INCLUDE) -c $< -o $@
 
-# Trouver tous les sous-dossiers pour VPATH et INCLUDE
-SUBDIRS := $(shell find source gfx -type d)
-VPATH := $(SUBDIRS)
-INCLUDE := -Iinclude -I$(DEVKITPRO)/libgba/include $(addprefix -I,$(SUBDIRS))
+$(TARGET).elf: $(OBJECTS)
+	@echo Linking $@
+	@$(CC) $(LDFLAGS) $^ $(LIBS) -o $@
 
-OFILES := $(CFILES:.c=.c.o) $(SFILES:.s=.s.o)
-DEPENDS := $(OFILES:.o=.d)
-
-TARGET := $(TARGETS).gba
-ELF := $(TARGETS).elf
-
-# ============================================================================
-
-%.c.o : %.c
-	@echo Compiling $(notdir $<)
-	@arm-none-eabi-gcc -MMD $(CFLAGS) $(INCLUDE) -c $< -o $@
-
-%.s.o : %.s
-	@echo Assembling $(notdir $<)
-	@arm-none-eabi-gcc -MMD $(ASFLAGS) -c $< -o $@
-
-$(ELF) : $(OFILES)
-	@echo Linking $(notdir $@)
-	@arm-none-eabi-gcc $(LDFLAGS) $^ $(LIBS) -o $@
-
-$(TARGET) : $(ELF)
-	@echo Creating $(notdir $@)
-	@arm-none-eabi-objcopy -O binary $< $@
+$(TARGET).gba: $(TARGET).elf
+	@echo Creating $@
+	@$(OBJCOPY) -O binary $< $@
 	@gbafix $@
 
-.PHONY: clean
 clean:
-	@echo Cleaning...
-	@rm -f $(OFILES) $(DEPENDS) $(ELF) $(TARGET)
+	@rm -rf $(BUILD) $(TARGET).elf $(TARGET).gba
 
--include $(DEPENDS)
+-include $(OBJECTS:.o=.d)

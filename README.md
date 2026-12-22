@@ -23,7 +23,7 @@ Open **MSYS2** (from the devkitPro folder in the Start menu), then go to the pro
 
 ```bash
 cd /c/path/to/mario-luigi-gba
-make mario-luigi.gba
+make
 ```
 
 Then open `mario-luigi.gba` in your emulator.
@@ -32,8 +32,7 @@ To rebuild everything from scratch:
 
 ```bash
 make clean
-rm -f *.o *.d
-make mario-luigi.gba
+make
 ```
 
 ## Disclaimer

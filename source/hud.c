@@ -1,67 +1,46 @@
-#include <gba_video.h>
-#include <gba_sprites.h>
 #include <string.h>
-#include "bulle_mario.h"
-#include "bulle_luigi.h"
-#include "arrow_up.h"
+#include "hw.h"
+#include "hud.h"
+
 #include "A.h"
 #include "B.h"
+#include "arrow_up.h"
+#include "bulle_luigi.h"
+#include "bulle_mario.h"
 
-#define MEM_OAM ((volatile OBJATTR*)0x07000000)
-#define MEM_PALETTE ((u16*)0x05000200)
-#define SPRITE_TILE_MEM ((u16*)0x06010000)
-#define HUD_TILE_OFFSET 256
+/* Numéros de tuiles, les uns à la suite des autres */
+#define TILE_BUBBLE_MARIO 256
+#define TILE_BUBBLE_LUIGI (TILE_BUBBLE_MARIO + bulle_marioTilesLen / 32)
+#define TILE_A            (TILE_BUBBLE_LUIGI + bulle_luigiTilesLen / 32)
+#define TILE_B            (TILE_A + ATilesLen / 32)
+#define TILE_ARROW_MARIO  (TILE_B + BTilesLen / 32)
+#define TILE_ARROW_LUIGI  (TILE_ARROW_MARIO + arrow_upTilesLen / 32)
 
-void hud_init(void) {
-    // Copier palettes à des endroits distincts
-    memcpy(MEM_PALETTE, bulle_marioPal, bulle_marioPalLen);
-    memcpy(MEM_PALETTE, bulle_luigiPal, bulle_luigiPalLen);
-
-    // Copier tiles à des offsets distincts
-    memcpy(SPRITE_TILE_MEM + (HUD_TILE_OFFSET * 16), bulle_marioTiles, bulle_marioTilesLen);
-
-    int bulle_luigi_offset = HUD_TILE_OFFSET + (bulle_marioTilesLen / 32); // calcul espacement tile
-    memcpy(SPRITE_TILE_MEM + (bulle_luigi_offset * 16), bulle_luigiTiles, bulle_luigiTilesLen);
-
-    int A_offset = bulle_luigi_offset + (bulle_luigiTilesLen / 32);
-    memcpy(SPRITE_TILE_MEM + (A_offset * 16), ATiles, ATilesLen);
-
-    int B_offset = A_offset + (ATilesLen / 32);
-    memcpy(SPRITE_TILE_MEM + (B_offset * 16), BTiles, BTilesLen);
-
-    int arrow_offset = B_offset + (BTilesLen / 32);
-    memcpy(SPRITE_TILE_MEM + (arrow_offset * 16), arrow_upTiles, arrow_upTilesLen);
-
-    int arrow_offset2 = arrow_offset + (arrow_upTilesLen / 32);
-    memcpy(SPRITE_TILE_MEM + (arrow_offset2 * 16), arrow_upTiles, arrow_upTilesLen);
+static void set_icon(int slot, int x, int y, int shape, int size, int tile)
+{
+    OAM[slot].attr0 = y | 0x2000 | shape;
+    OAM[slot].attr1 = x | size;
+    OAM[slot].attr2 = tile;
 }
 
-void hud_update(void) {
-    MEM_OAM[2].attr0 = 2 | (0 << 8) | (0 << 14) | (1 << 13);
-    MEM_OAM[2].attr1 = 206 | (2 << 14);
-    MEM_OAM[2].attr2 = HUD_TILE_OFFSET | (0 << 10); // bulle mario
+/* Le HUD ne bouge pas : il suffit de le dessiner une fois */
+void hud_init(void)
+{
+    /* La palette des sprites est commune : la dernière copiée gagne */
+    memcpy(OBJ_PALETTE, bulle_marioPal, bulle_marioPalLen);
+    memcpy(OBJ_PALETTE, bulle_luigiPal, bulle_luigiPalLen);
 
-    MEM_OAM[5].attr0 = 2 | (0 << 8) | (0 << 14) | (1 << 13);
-    MEM_OAM[5].attr1 = 182 | (2 << 14);
-    MEM_OAM[5].attr2 = HUD_TILE_OFFSET + (bulle_marioTilesLen / 32) | (0 << 10); // bulle luigi
+    memcpy(OBJ_TILE(TILE_BUBBLE_MARIO), bulle_marioTiles, bulle_marioTilesLen);
+    memcpy(OBJ_TILE(TILE_BUBBLE_LUIGI), bulle_luigiTiles, bulle_luigiTilesLen);
+    memcpy(OBJ_TILE(TILE_A), ATiles, ATilesLen);
+    memcpy(OBJ_TILE(TILE_B), BTiles, BTilesLen);
+    memcpy(OBJ_TILE(TILE_ARROW_MARIO), arrow_upTiles, arrow_upTilesLen);
+    memcpy(OBJ_TILE(TILE_ARROW_LUIGI), arrow_upTiles, arrow_upTilesLen);
 
-    int A_offset = HUD_TILE_OFFSET + (bulle_marioTilesLen / 32) + (bulle_luigiTilesLen / 32);
-    MEM_OAM[1].attr0 = 18 | (0 << 8) | (0 << 14) | (1 << 13);
-    MEM_OAM[1].attr1 = 206 | (1 << 14);
-    MEM_OAM[1].attr2 = A_offset | (0 << 10); // bouton A
-
-    int B_offset = A_offset + (ATilesLen / 32);
-    MEM_OAM[4].attr0 = 18 | (0 << 8) | (0 << 14) | (1 << 13);
-    MEM_OAM[4].attr1 = 182 | (1 << 14);
-    MEM_OAM[4].attr2 = B_offset | (0 << 10); // bouton B
-
-    int arrow_offset = B_offset + (BTilesLen / 32);
-    MEM_OAM[0].attr0 = 2 | (0 << 8) | (2 << 14) | (1 << 13);
-    MEM_OAM[0].attr1 = 214 | (2 << 14);
-    MEM_OAM[0].attr2 = arrow_offset | (0 << 10); // première arrow_up
-
-    int arrow_offset2 = arrow_offset + (arrow_upTilesLen / 32);
-    MEM_OAM[3].attr0 = 2 | (0 << 8) | (2 << 14) | (1 << 13);
-    MEM_OAM[3].attr1 = 190 | (2 << 14);
-    MEM_OAM[3].attr2 = arrow_offset2 | (0 << 10); // deuxième arrow_up
+    set_icon(0, 214, 2, 0x8000, 0x8000, TILE_ARROW_MARIO);
+    set_icon(1, 206, 18, 0, 0x4000, TILE_A);
+    set_icon(2, 206, 2, 0, 0x8000, TILE_BUBBLE_MARIO);
+    set_icon(3, 190, 2, 0x8000, 0x8000, TILE_ARROW_LUIGI);
+    set_icon(4, 182, 18, 0, 0x4000, TILE_B);
+    set_icon(5, 182, 2, 0, 0x8000, TILE_BUBBLE_LUIGI);
 }
