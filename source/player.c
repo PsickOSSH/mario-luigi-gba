@@ -2,6 +2,7 @@
 #include "config.h"
 #include "map.h"
 #include "player.h"
+#include "zone.h"
 
 #define TRAIL_LENGTH (LUIGI_DELAY * 2)
 
@@ -12,11 +13,22 @@ static struct { int x, y; } trail[TRAIL_LENGTH];
 static int trail_index, trail_count;
 static int diagonal_step;
 
+void player_place(int x, int y)
+{
+    mario.x = x;
+    mario.y = y;
+    mario.z = mario.vz = mario.jumping = 0;
+    luigi.x = x;
+    luigi.y = y + LUIGI_Y_OFFSET;
+    luigi.z = luigi.vz = luigi.jumping = 0;
+    trail_index = trail_count = diagonal_step = 0;
+}
+
 void player_init(void)
 {
-    mario = (Brother){ .x = 120, .y = 100, .dir = DIR_R };
-    luigi = (Brother){ .x = 120, .y = 100 + LUIGI_Y_OFFSET, .dir = DIR_R };
-    trail_index = trail_count = diagonal_step = 0;
+    mario = (Brother){ .dir = DIR_R };
+    luigi = (Brother){ .dir = DIR_R };
+    player_place(current_zone->start_x, current_zone->start_y);
 }
 
 /* Renvoie -1 si on ne bouge pas. */
@@ -103,14 +115,13 @@ static int move_mario(u16 held, int can_turn)
     if (h && v && diagonal_step != 0)
         step = 1; /* en diagonale : 1, 1, puis 2 pixels */
 
-    int next_x = mario.x + h * step;
-    int next_y = mario.y + v * step;
-    if (map_is_walkable(next_x, next_y)) {
-        mario.x = next_x;
-        mario.y = next_y;
-    }
-    mario.x = clamp(mario.x, MAP_WIDTH - SPRITE_SIZE);
-    mario.y = clamp(mario.y, MAP_HEIGHT - SPRITE_SIZE);
+    /* Un axe après l'autre : Mario glisse le long des murs */
+    if (map_feet_walkable(mario.x + h * step, mario.y))
+        mario.x += h * step;
+    if (map_feet_walkable(mario.x, mario.y + v * step))
+        mario.y += v * step;
+    mario.x = clamp(mario.x, zone_width() - SPRITE_SIZE);
+    mario.y = clamp(mario.y, zone_height() - SPRITE_SIZE);
 
     if (can_turn && dir != mario.dir) {
         mario.dir = dir;

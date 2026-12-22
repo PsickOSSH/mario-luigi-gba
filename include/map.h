@@ -3,6 +3,7 @@
 
 #include "config.h"
 
-int map_is_walkable(int x, int y);
+/* Les pieds de Mario, si son sprite est en (x, y), sont-ils libres ? */
+int map_feet_walkable(int x, int y);
 
 #endif

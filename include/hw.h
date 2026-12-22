@@ -7,6 +7,7 @@ typedef struct {
     u16 attr0, attr1, attr2, pad;
 } ObjAttr;
 
+
 #define OAM ((volatile ObjAttr *)0x07000000)
 #define OBJ_PALETTE ((u16 *)0x05000200)
 /* n = numéro de tuile (32 octets) */

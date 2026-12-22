@@ -2,8 +2,10 @@
 #include <string.h>
 #include "config.h"
 #include "hw.h"
+#include "level.h"
 #include "player.h"
 #include "render.h"
+#include "zone.h"
 
 #include "mario_walk_R.h"
 #include "mario_walk_L.h"
@@ -93,7 +95,7 @@ enum { MARIO, LUIGI };
 /* Image préparée, envoyée à l'écran pendant le VBlank */
 static ObjAttr shadow[2];
 static const Sheet *wanted[2], *loaded[2];
-static int camera_y, ready;
+static int camera_x, camera_y, ready;
 
 static void load_sheet(int who)
 {
@@ -119,29 +121,52 @@ void render_init(void)
     load_sheet(LUIGI);
 }
 
+static int clamp(int value, int max)
+{
+    return value < 0 ? 0 : value > max ? max : value;
+}
+
+/* Position de caméra qui garde le sprite entre `low` et `high` à l'écran */
+static int camera_target(int camera, int pos, int low, int high, int max)
+{
+    int target = camera;
+
+    if (pos - camera < low)
+        target = pos - low;
+    else if (pos - camera > high)
+        target = pos - high;
+
+    return clamp(target, max);
+}
+
+static int approach(int camera, int target)
+{
+    if (camera < target) {
+        camera += CAMERA_SPEED;
+        return camera > target ? target : camera;
+    }
+    camera -= CAMERA_SPEED;
+    return camera < target ? target : camera;
+}
+
 static void update_camera(void)
 {
-    int target = camera_y;
+    camera_x = approach(camera_x, camera_target(camera_x, mario.x,
+        DEADZONE_LEFT, DEADZONE_RIGHT, zone_width() - SCREEN_WIDTH));
+    camera_y = approach(camera_y, camera_target(camera_y, mario.y,
+        DEADZONE_TOP, DEADZONE_BOTTOM, zone_height() - SCREEN_HEIGHT));
+}
 
-    if (mario.y - camera_y < DEADZONE_TOP)
-        target = mario.y - DEADZONE_TOP;
-    else if (mario.y - camera_y > DEADZONE_BOTTOM)
-        target = mario.y - DEADZONE_BOTTOM;
-
-    if (target < 0)
-        target = 0;
-    if (target > MAP_HEIGHT - SCREEN_HEIGHT)
-        target = MAP_HEIGHT - SCREEN_HEIGHT;
-
-    if (camera_y < target) {
-        camera_y += CAMERA_SPEED;
-        if (camera_y > target)
-            camera_y = target;
-    } else if (camera_y > target) {
-        camera_y -= CAMERA_SPEED;
-        if (camera_y < target)
-            camera_y = target;
-    }
+/* Nouvelle zone : caméra placée tout de suite, décor chargé */
+void render_enter_zone(void)
+{
+    camera_x = camera_target(0, mario.x, DEADZONE_LEFT, DEADZONE_RIGHT,
+                             zone_width() - SCREEN_WIDTH);
+    camera_y = camera_target(0, mario.y, DEADZONE_TOP, DEADZONE_BOTTOM,
+                             zone_height() - SCREEN_HEIGHT);
+    level_load(current_zone, camera_x);
+    render_prepare();
+    render_flush();
 }
 
 /* shape : forme (attr0), size : taille (attr1) */
@@ -163,14 +188,16 @@ void render_prepare(void)
     wanted[LUIGI] = luigi.jumping ? &luigi_jump[luigi.dir] : &luigi_walk[luigi.dir];
 
     /* La hauteur du saut ne change que l'affichage */
+    int mario_x = mario.x - camera_x;
+    int luigi_x = luigi.x - camera_x;
     int mario_y = mario.y - camera_y - (mario.z >> 8);
     int luigi_y = luigi.y - camera_y - (luigi.z >> 8);
 
     /* Mario : 32x32 en marche, 32x64 en saut. Luigi : toujours 32x64. */
     ObjAttr m = mario.jumping
-        ? make_obj(mario.x, mario_y - 18, 0x8000, 0xC000, mario.jump_frame * 64)
-        : make_obj(mario.x, mario_y, 0, 0x8000, mario.frame * 32);
-    ObjAttr l = make_obj(luigi.x, luigi_y, 0x8000, 0xC000,
+        ? make_obj(mario_x, mario_y - 18, 0x8000, 0xC000, mario.jump_frame * 64)
+        : make_obj(mario_x, mario_y, 0, 0x8000, mario.frame * 32);
+    ObjAttr l = make_obj(luigi_x, luigi_y, 0x8000, 0xC000,
         LUIGI_TILE + (luigi.jumping ? luigi.jump_frame : luigi.frame) * 64);
 
     /* Celui qui est le plus bas à l'écran passe devant */
@@ -190,7 +217,10 @@ void render_flush(void)
         OAM[OAM_FIRST + i].attr1 = shadow[i].attr1;
         OAM[OAM_FIRST + i].attr2 = shadow[i].attr2;
     }
+    level_stream(camera_x);
+    REG_BG1HOFS = camera_x;
     REG_BG1VOFS = camera_y;
+    REG_BG2HOFS = camera_x;
     REG_BG2VOFS = camera_y;
 
     load_sheet(MARIO);

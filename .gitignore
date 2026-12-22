@@ -14,3 +14,7 @@ Thumbs.db
 Desktop.ini
 .DS_Store
 .vscode/
+
+*.url
+*.lnk
+*.zip

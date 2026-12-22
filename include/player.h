@@ -16,7 +16,8 @@ typedef struct {
 
 extern Brother mario, luigi;
 
-void player_init(void);
+void player_init(void);                 /* au point de départ de la zone courante */
+void player_place(int x, int y);        /* après un changement de zone */
 void player_update(u16 held, u16 pressed);
 
 #endif

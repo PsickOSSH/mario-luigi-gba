@@ -2,7 +2,7 @@
 
 A fan-made clone of **Mario & Luigi: Superstar Saga** for the Game Boy Advance, written in C with devkitARM and libgba. This is a personal work in progress.
 
-Current features: 8-direction movement, Luigi following Mario, independent jumps, a scrolling camera and an on-screen HUD.
+Current features: 8-direction movement, Luigi following Mario, independent jumps, a scrolling camera, an on-screen HUD and several zones linked by fade transitions.
 
 ## Controls
 
@@ -34,6 +34,22 @@ To rebuild everything from scratch:
 make clean
 make
 ```
+
+## Project layout
+
+| Folder | Content |
+| --- | --- |
+| `source/` | game code (`player.c` characters, `render.c` display and camera, `level.c` backgrounds, `zone.c` zones, collisions and exits) |
+| `include/` | headers, with every tweakable value in `config.h` |
+| `gfx/` | graphics converted for the GBA |
+| `assets/` | source images |
+| `tools/` | Python helpers (Pillow) to add zones |
+
+## Adding a zone
+
+1. Convert the image (256 colors max, indexed PNG): `python3 tools/png2zone.py assets/kingdom_3.png gfx/maps kingdom_3`
+2. Generate the collisions: `python3 tools/collisions.py assets/kingdom_3.png` and paste them in `source/zone.c` (`#` = wall, edit by hand if needed).
+3. Add the zone to the `zones` table and to the `ZONE_*` list (`include/zone.h`), then give it exits.
 
 ## Disclaimer
 
